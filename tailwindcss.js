@@ -72,7 +72,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
  * is-number <https://github.com/jonschlinkert/is-number>
  *
  * Copyright (c) 2014-present, Jon Schlinkert.
- * Released under the MIT License.
+ * Released under the MIT License. 
  */
 /*!
  * to-regex-range <https://github.com/micromatch/to-regex-range>
