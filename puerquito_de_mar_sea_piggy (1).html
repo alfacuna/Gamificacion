@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sea Piggy - ¡Aventura bajo el Mar!</title>
+    <script src="tailwindcss.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #030712;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            max-width: 100%;
+            max-height: 100vh;
+        }
+        /* Estilos de botones táctiles para móvil */
+        .touch-indicator {
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        @keyframes ping {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div class="relative w-full max-w-[480px] h-screen max-h-[800px] overflow-hidden bg-slate-900 rounded-none md:rounded-3xl shadow-2xl border-0 md:border-4 border-slate-800">
+        <!-- Canvas del Juego -->
+        <canvas id="gameCanvas" width="480" height="800"></canvas>
+
+        <!-- Interfaz de Inicio (Overlay) -->
+        <div id="startScreen" class="absolute inset-0 flex flex-col items-center justify-between p-6 bg-gradient-to-b from-blue-900/80 via-indigo-950/80 to-slate-950/90 text-white text-center">
+            <div class="mt-8 animate-bounce">
+                <h1 class="text-5xl font-extrabold tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-300 drop-shadow-lg">
+                    CERDO MARINO
+                </h1>
+                <p class="text-cyan-200 text-sm mt-2 tracking-widest font-semibold">AVENTURA SUBACUÁTICA</p>
+            </div>
+
+            <!-- Ilustración del puerquito animado de inicio en HTML/CSS -->
+            <div class="relative w-24 h-24 flex items-center justify-center">
+                <div class="absolute w-20 h-20 bg-pink-300 rounded-full animate-pulse border-4 border-pink-400 flex items-center justify-center shadow-[0_0_20px_rgba(244,143,177,0.6)]">
+                    <!-- Nariz -->
+                    <div class="w-8 h-6 bg-pink-400 rounded-full flex justify-around items-center px-1">
+                        <div class="w-1.5 h-1.5 bg-pink-600 rounded-full"></div>
+                        <div class="w-1.5 h-1.5 bg-pink-600 rounded-full"></div>
+                    </div>
+                    <!-- Ojos -->
+                    <div class="absolute top-5 left-4 w-2.5 h-2.5 bg-slate-900 rounded-full"></div>
+                    <div class="absolute top-5 right-4 w-2.5 h-2.5 bg-slate-900 rounded-full"></div>
+                    <!-- Casco de burbuja -->
+                    <div class="absolute inset-[-8px] border-2 border-cyan-300/40 rounded-full bg-cyan-200/10 animate-spin" style="animation-duration: 8s;"></div>
+                </div>
+            </div>
+
+            <!-- Formulario de Usuario y Controles -->
+            <div class="w-full max-w-xs flex flex-col gap-3">
+                <!-- Entrada del Nombre de Usuario -->
+                <div class="bg-slate-950/60 border border-cyan-500/30 rounded-2xl p-4 backdrop-blur-sm">
+                    <label for="usernameInput" class="block text-xs font-bold text-cyan-300 uppercase tracking-wider mb-2">Nombre del Buzo:</label>
+                    <input type="text" id="usernameInput" maxlength="15" placeholder="Ingresa tu apodo..." class="w-full px-3 py-2 bg-slate-900/90 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-center font-bold text-sm">
+                </div>
+
+                <div class="bg-blue-950/40 border border-cyan-500/20 rounded-2xl p-3 backdrop-blur-sm">
+                    <p class="text-[10px] text-cyan-300 uppercase font-semibold tracking-wider mb-1">Controles</p>
+                    <p class="text-xs text-slate-300">Presiona <span class="bg-cyan-500 text-slate-950 px-1.5 py-0.5 rounded font-bold text-[10px]">ESPACIO</span> o haz <span class="bg-cyan-500 text-slate-950 px-1.5 py-0.5 rounded font-bold text-[10px]">TOQUE</span> para impulsarte.</p>
+                </div>
+
+                <button id="startButton" class="w-full py-3.5 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold text-lg rounded-2xl shadow-lg shadow-purple-500/30 transform active:scale-95 transition-all duration-150 border-b-4 border-purple-800">
+                    ¡EMPEZAR NADO!
+                </button>
+            </div>
+            
+            <!-- Pequeña advertencia o pie de página -->
+            <p class="text-[10px] text-slate-400 mb-2">Las puntuaciones se guardarán con tu nombre de buzo</p>
+        </div>
+
+        <!-- Interfaz de Game Over (Overlay) -->
+        <div id="gameOverScreen" class="absolute inset-0 flex flex-col items-center justify-center p-6 bg-slate-950/85 text-white text-center hidden">
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-pink-500/30 rounded-3xl p-6 max-w-sm w-full shadow-2xl shadow-pink-500/10 backdrop-blur-md flex flex-col gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-pink-400 mb-1 drop-shadow">BURBUJA ROTA</h2>
+                    <p class="text-xs text-slate-400">El puerquito regresó a la superficie</p>
+                </div>
+
+                <!-- Tarjeta de Puntuaciones -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+                        <span class="text-[10px] text-slate-400 block uppercase font-medium">Buzo Actual</span>
+                        <span id="playerDisplay" class="text-sm font-bold text-white block truncate">Invitado</span>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+                        <span class="text-[10px] text-slate-400 block uppercase font-medium">Puntos</span>
+                        <span id="finalScore" class="text-2xl font-black text-cyan-300">0</span>
+                    </div>
+                </div>
+
+                <!-- Botón de descarga de archivo de historial de scores JSON -->
+                <div class="bg-slate-950/50 border border-cyan-500/20 rounded-2xl p-3 flex flex-col gap-2">
+                    <span class="text-[10px] text-cyan-300 uppercase font-semibold tracking-wider block">Historial de Partidas</span>
+                    <button id="downloadJSONButton" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs rounded-xl transition-colors border border-cyan-500/30 flex items-center justify-center gap-1">
+                        <span>📥</span> Descargar Historial (.json)
+                    </button>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <button id="restartButton" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-slate-950 font-bold text-base rounded-xl shadow-md active:scale-95 transition-all border-b-4 border-blue-800">
+                        Volver a Intentar
+                    </button>
+                    <button id="homeButton" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs rounded-xl transition-colors">
+                        Cambiar de Buzo
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Marcador de Puntos en tiempo real de juego -->
+        <div id="gameScoreContainer" class="absolute top-6 left-0 right-0 flex justify-between px-6 pointer-events-none hidden">
+            <div class="bg-slate-950/60 border border-cyan-500/20 backdrop-blur-md px-4 py-2 rounded-2xl">
+                <span id="livePlayerLabel" class="text-cyan-400 text-[9px] font-black block leading-none mb-1">BUZO</span>
+                <span id="liveScore" class="text-xl font-black text-white">0</span>
+            </div>
+            <div class="bg-slate-950/60 border border-amber-500/20 backdrop-blur-md px-4 py-2 rounded-2xl text-right">
+                <span class="text-slate-400 text-[9px] font-black block leading-none mb-1">RÉCORD GENERAL</span>
+                <span id="liveHighScore" class="text-xl font-black text-amber-400">0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Web Audio API para efectos de sonido retro ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'swim') {
+                // Sonido de propulsión de burbuja
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(400, now + 0.15);
+                gainNode.gain.setValueAtTime(0.15, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'point') {
+                // Sonido alegre de moneda o punto
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // Nota Do5
+                osc.frequency.setValueAtTime(659.25, now + 0.08); // Nota Mi5
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'hit') {
+                // Sonido de burbuja rompiéndose / colisión baja
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(60, now + 0.3);
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+
+        // --- Configuración y Variables de Canvas ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Referencias a elementos del DOM
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const gameScoreContainer = document.getElementById('gameScoreContainer');
+        const startButton = document.getElementById('startButton');
+        const restartButton = document.getElementById('restartButton');
+        const homeButton = document.getElementById('homeButton');
+        const liveScoreLabel = document.getElementById('liveScore');
+        const liveHighScoreLabel = document.getElementById('liveHighScore');
+        const finalScoreLabel = document.getElementById('finalScore');
+        const livePlayerLabel = document.getElementById('livePlayerLabel');
+        const playerDisplay = document.getElementById('playerDisplay');
+        const usernameInput = document.getElementById('usernameInput');
+        const downloadJSONButton = document.getElementById('downloadJSONButton');
+
+        // Estado Global del Juego
+        let gameState = 'START'; // START, PLAYING, GAMEOVER
+        let score = 0;
+        let currentPlayer = 'BuzoAnónimo';
+        let highScore = 0;
+
+        // Recuperar récord e historial de localStorage
+        function loadHighScore() {
+            const hist = getScoresHistory();
+            if (hist.length > 0) {
+                highScore = Math.max(...hist.map(s => s.score));
+            } else {
+                highScore = 0;
+            }
+        }
+
+        // Recupera el historial guardado
+        function getScoresHistory() {
+            try {
+                return JSON.parse(localStorage.getItem('seaPiggyScoresHistory')) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        // Guarda una nueva puntuación en el historial
+        function saveScoreToHistory(player, finalScore) {
+            const history = getScoresHistory();
+            const record = {
+                buzo: player,
+                score: finalScore,
+                fecha: new Date().toLocaleString()
+            };
+            history.push(record);
+            localStorage.setItem('seaPiggyScoresHistory', JSON.stringify(history));
+            loadHighScore();
+        }
+
+        // Función para descargar el historial en archivo JSON
+        function downloadScoresJSON() {
+            const history = getScoresHistory();
+            if (history.length === 0) {
+                alert("Aún no hay puntuaciones registradas en el historial.");
+                return;
+            }
+            
+            const fileData = JSON.stringify(history, null, 2);
+            const blob = new Blob([fileData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `historial_seapiggy_${Date.now()}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Descargar historial al hacer clic en el botón
+        downloadJSONButton.addEventListener('click', downloadScoresJSON);
+        
+        // Propiedades de la simulación física (Ajustadas para comportamiento bajo el agua - menor gravedad, más arrastre)
+        const PHYSICS = {
+            gravity: 0.15,       // Gravedad del agua (más flotante que el aire)
+            jumpForce: -4.2,     // Impulso hacia arriba al nadar
+            maxFallSpeed: 6.5,   // Resistencia límite del agua al caer
+            forwardSpeed: 2.2,   // Velocidad de movimiento del escenario hacia la izquierda
+            gapSize: 220,        // Espacio vertical para poder cruzar los corales
+            minCoralHeight: 80,  // Altura mínima para los pilares superiores/inferiores
+            coralDistance: 280   // Distancia horizontal entre cada set de obstáculos
+        };
+
+        // Objeto Puerquito (Piggy)
+        const piggy = {
+            x: 100,
+            y: 350,
+            radius: 22,
+            velocity: 0,
+            angle: 0,
+            bubblePulse: 0,
+            bubbleFloat: 0,
+            swimAnim: 0, // Control del aleteo de patitas y orejas
+
+            reset() {
+                this.x = 100;
+                this.y = 350;
+                this.velocity = 0;
+                this.angle = 0;
+            },
+
+            jump() {
+                this.velocity = PHYSICS.jumpForce;
+                this.swimAnim = 10; // Activa animación de pataleo
+                playSound('swim');
+                
+                // Generar burbujas instantáneas detrás del puerquito al impulsarse
+                for (let i = 0; i < 5; i++) {
+                    particles.push(new BubbleParticle(
+                        this.x - 15,
+                        this.y + (Math.random() * 16 - 8),
+                        -(Math.random() * 2 + 1),
+                        (Math.random() * 2 - 1)
+                    ));
+                }
+            },
+
+            update() {
+                // Aplicar gravedad marina con fricción límite
+                this.velocity += PHYSICS.gravity;
+                if (this.velocity > PHYSICS.maxFallSpeed) {
+                    this.velocity = PHYSICS.maxFallSpeed;
+                }
+                this.y += this.velocity;
+
+                // Rotación basada en velocidad (apunta sutilmente hacia abajo o arriba)
+                this.angle = Math.min(Math.PI / 6, Math.max(-Math.PI / 10, this.velocity * 0.08));
+
+                // Animaciones estéticas oscilantes
+                this.bubblePulse = Math.sin(Date.now() / 200) * 2;
+                this.bubbleFloat = Math.sin(Date.now() / 400) * 1.5;
+
+                if (this.swimAnim > 0) this.swimAnim--;
+            },
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y + this.bubbleFloat);
+                ctx.rotate(this.angle);
+
+                // --- 1. Dibujado de Patas Traseras / Delanteras (en constante nado) ---
+                const legOffset = Math.sin(Date.now() / 80) * 6;
+                ctx.fillStyle = '#f48fb1'; // Rosado intermedio
+                
+                // Pata trasera
+                ctx.beginPath();
+                ctx.ellipse(-12 + legOffset / 2, 16, 6, 10, Math.PI / 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pata delantera
+                ctx.beginPath();
+                ctx.ellipse(8 - legOffset / 2, 16, 6, 10, -Math.PI / 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // --- 2. Cola de espiral ---
+                ctx.strokeStyle = '#f48fb1';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(-22, -2, 5, 0, Math.PI * 1.5);
+                ctx.stroke();
+
+                // --- 3. Cuerpo de Puerquito ---
+                ctx.fillStyle = '#ffb74d'; // Sombras internas base
+                ctx.fillStyle = '#f8bbd0'; // Rosado claro piel
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 24, 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Brillo de sombreado de volumen corporal
+                const grad = ctx.createRadialGradient(-5, -5, 2, 0, 0, 24);
+                grad.addColorStop(0, '#fff0f5');
+                grad.addColorStop(0.7, '#f8bbd0');
+                grad.addColorStop(1, '#f48fb1');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 24, 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // --- 4. Orejas ---
+                const earMove = this.swimAnim > 0 ? -0.2 : 0;
+                ctx.fillStyle = '#f48fb1';
+                ctx.beginPath();
+                ctx.moveTo(-6, -16);
+                ctx.quadraticCurveTo(-15 + earMove * 20, -28, -2, -22);
+                ctx.closePath();
+                ctx.fill();
+
+                // --- 5. Trompa / Nariz de Puerquito ---
+                ctx.fillStyle = '#f48fb1';
+                ctx.beginPath();
+                ctx.ellipse(21, 4, 7, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Orificios nasales
+                ctx.fillStyle = '#ad1457';
+                ctx.beginPath();
+                ctx.arc(21, 1.5, 1.5, 0, Math.PI * 2);
+                ctx.arc(21, 6.5, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // --- 6. Ojitos Felices ---
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.arc(11, -4, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                // Destello ojo
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(12, -5, 1, 0, Math.PI * 2);
+                ctx.fill();
+
+                // --- 7. Casco Burbuja de Cristal (Traje de Buzo) ---
+                ctx.strokeStyle = 'rgba(103, 232, 249, 0.6)';
+                ctx.lineWidth = 2.5;
+                ctx.fillStyle = 'rgba(165, 243, 252, 0.15)';
+                ctx.beginPath();
+                ctx.arc(4, 0, 28 + this.bubblePulse, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Brillos de cristal en el casco
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(4, 0, 25 + this.bubblePulse, -Math.PI / 3, -Math.PI / 10);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        };
+
+        // --- Obstáculos: Columnas de Coral Marino ---
+        let corals = [];
+
+        class CoralObstacle {
+            constructor(x) {
+                this.x = x;
+                // Dividir equitativamente el espacio y generar alturas aleatorias
+                const totalHeight = canvas.height - PHYSICS.gapSize;
+                this.topHeight = Math.random() * (totalHeight - PHYSICS.minCoralHeight * 2) + PHYSICS.minCoralHeight;
+                this.bottomY = this.topHeight + PHYSICS.gapSize;
+                this.bottomHeight = canvas.height - this.bottomY;
+                this.width = 68;
+                this.passed = false;
+                
+                // Color aleatorio para variedad de ecosistema marino
+                const coralHue = Math.random() > 0.5 ? '13' : '162'; // Coral o Azul turquesa
+                this.colorDark = `hsl(${coralHue}, 80%, 30%)`;
+                this.colorLight = `hsl(${coralHue}, 90%, 45%)`;
+                this.colorGlow = `hsl(${coralHue}, 100%, 70%)`;
+            }
+
+            draw() {
+                // Dibujar Pilar Superior
+                this.drawCoralPillar(this.x, 0, this.width, this.topHeight, true);
+                // Dibujar Pilar Inferior
+                this.drawCoralPillar(this.x, this.bottomY, this.width, this.bottomHeight, false);
+            }
+
+            drawCoralPillar(x, y, w, h, isTop) {
+                ctx.save();
+                
+                // Efecto de gradiente fluido
+                let gradient = ctx.createLinearGradient(x, y, x + w, y);
+                gradient.addColorStop(0, this.colorDark);
+                gradient.addColorStop(0.4, this.colorLight);
+                gradient.addColorStop(1, this.colorDark);
+                
+                ctx.fillStyle = gradient;
+                ctx.strokeStyle = this.colorGlow;
+                ctx.lineWidth = 3;
+
+                // Dibujar bloque de pilar con bordes redondeados orgánicos estilo coralino
+                ctx.beginPath();
+                if (isTop) {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + w, y);
+                    ctx.lineTo(x + w, y + h - 18);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - 10, y + h); // Punta redondeada
+                    ctx.lineTo(x + 10, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - 18);
+                } else {
+                    ctx.moveTo(x + 10, y);
+                    ctx.quadraticCurveTo(x, y, x, y + 18);
+                    ctx.lineTo(x, y + h);
+                    ctx.lineTo(x + w, y + h);
+                    ctx.lineTo(x + w, y + 18);
+                    ctx.quadraticCurveTo(x + w, y, x + w - 10, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Detalles internos / Ramas de alga y coral para textura
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                for (let i = 20; i < h - 20; i += 40) {
+                    ctx.beginPath();
+                    ctx.arc(x + w / 2, y + i, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            update() {
+                this.x -= PHYSICS.forwardSpeed;
+            }
+
+            isOutOfScreen() {
+                return this.x + this.width < 0;
+            }
+        }
+
+        // --- Sistema de Partículas (Burbujas en suspensión) ---
+        let particles = [];
+        let backgroundBubbles = []; // Burbujas decorativas lentas en el fondo
+
+        class BubbleParticle {
+            constructor(x, y, vx, vy, size) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.size = size || Math.random() * 5 + 3;
+                this.alpha = 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= 0.015;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.strokeStyle = 'rgba(165, 243, 252, 0.7)';
+                ctx.fillStyle = 'rgba(165, 243, 252, 0.15)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // Burbujas lentas ambientales de fondo
+        class BackgroundBubble {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 100;
+                this.speed = Math.random() * 0.8 + 0.3;
+                this.size = Math.random() * 8 + 4;
+                this.swingSpeed = Math.random() * 0.02 + 0.01;
+                this.swingWidth = Math.random() * 10 + 2;
+                this.startTime = Math.random() * 1000;
+            }
+
+            update() {
+                this.y -= this.speed;
+                this.x += Math.sin((Date.now() / 1000) * this.swingSpeed) * 0.2;
+                if (this.y < -50) {
+                    this.y = canvas.height + 20;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // Inicializar burbujas de fondo fijas
+        function initBackgroundBubbles() {
+            backgroundBubbles = [];
+            for (let i = 0; i < 20; i++) {
+                backgroundBubbles.push(new BackgroundBubble());
+            }
+        }
+
+        // --- Dibujado de Fondo Marino y Capas del Mar ---
+        function drawUnderwaterBackground() {
+            // 1. Degradado del agua (Azul claro a Azul abisal profundo)
+            let oceanGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            oceanGrad.addColorStop(0, '#0f172a'); // Gris azulado oscuro
+            oceanGrad.addColorStop(0.3, '#075985'); // Azul océano medio
+            oceanGrad.addColorStop(1, '#021526'); // Profundidades oscuras
+            ctx.fillStyle = oceanGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Rayos de luz solar refractados (Efecto Cáusticas sutil)
+            ctx.save();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
+            const t = Date.now() / 2000;
+            for (let i = 0; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(80 + i * 100 + Math.sin(t + i) * 30, 0);
+                ctx.lineTo(150 + i * 100 + Math.sin(t + i) * 30, 0);
+                ctx.lineTo(20 + i * 100 + Math.sin(t + i + 1) * 30, canvas.height);
+                ctx.lineTo(-50 + i * 100 + Math.sin(t + i + 1) * 30, canvas.height);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 3. Dibujar burbujas de fondo ambientales
+            backgroundBubbles.forEach(b => {
+                b.update();
+                b.draw();
+            });
+        }
+
+        // Capa de arena movediza en el fondo de la pantalla
+        function drawOceanFloor() {
+            ctx.save();
+            // Suelo arenoso con dunas oscilantes
+            let sandGrad = ctx.createLinearGradient(0, canvas.height - 40, 0, canvas.height);
+            sandGrad.addColorStop(0, '#115e59'); // Base verde-agua
+            sandGrad.addColorStop(0.5, '#134e4a');
+            sandGrad.addColorStop(1, '#042f2e');
+            ctx.fillStyle = sandGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - 30);
+            // Curva ondulada sutil
+            ctx.quadraticCurveTo(canvas.width / 4, canvas.height - 45, canvas.width / 2, canvas.height - 30);
+            ctx.quadraticCurveTo((3 * canvas.width) / 4, canvas.height - 15, canvas.width, canvas.height - 30);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Dibujar sutiles corales decorativos fijos en el suelo
+            ctx.fillStyle = 'rgba(244, 143, 177, 0.4)'; // Rosados
+            for (let i = 40; i < canvas.width; i += 120) {
+                ctx.beginPath();
+                ctx.ellipse(i, canvas.height - 20, 6, 20, 0.1, 0, Math.PI * 2);
+                ctx.ellipse(i + 10, canvas.height - 20, 4, 15, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // --- Chequeo de Colisiones (Circulo contra Rectángulo) ---
+        function checkCollision(circle, rect) {
+            // Verificar colisión con el pilar superior
+            let topCollision = circleRectCollision(
+                circle.x, circle.y, circle.radius - 2, // Margen de error tolerante
+                rect.x, 0, rect.width, rect.topHeight
+            );
+            
+            // Verificar colisión con el pilar inferior
+            let bottomCollision = circleRectCollision(
+                circle.x, circle.y, circle.radius - 2,
+                rect.x, rect.bottomY, rect.width, rect.bottomHeight
+            );
+
+            return topCollision || bottomCollision;
+        }
+
+        function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
+            // Encontrar el punto más cercano del rectángulo al centro del círculo
+            let closestX = Math.max(rx, Math.min(cx, rx + rw));
+            let closestY = Math.max(ry, Math.min(cy, ry + rh));
+
+            // Calcular distancia entre el punto más cercano y el centro del círculo
+            let distanceX = cx - closestX;
+            let distanceY = cy - closestY;
+            let distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
+
+            return distanceSquared < (radius * radius);
+        }
+
+        // --- Bucle y Reinicio de Variables de Juego ---
+        function resetGame() {
+            score = 0;
+            liveScoreLabel.textContent = score;
+            liveHighScoreLabel.textContent = highScore;
+            livePlayerLabel.textContent = `BUZO: ${currentPlayer.toUpperCase()}`;
+            corals = [];
+            particles = [];
+            piggy.reset();
+            initBackgroundBubbles();
+            
+            // Crear el primer obstáculo a una distancia cómoda
+            corals.push(new CoralObstacle(canvas.width + 100));
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            playSound('hit');
+
+            // Guardar puntuación actual en el archivo/historial de scores local
+            saveScoreToHistory(currentPlayer, score);
+
+            finalScoreLabel.textContent = score;
+            playerDisplay.textContent = currentPlayer;
+
+            // Mostrar pantallas
+            gameScoreContainer.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        // --- Bucle de Animación del Juego (Game Loop) ---
+        function gameLoop() {
+            // Limpiar pantalla
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar fondo de manera persistente en cualquier estado
+            drawUnderwaterBackground();
+
+            if (gameState === 'PLAYING') {
+                // Actualizar Puerquito
+                piggy.update();
+
+                // Generar burbujas decorativas constantes que salen detrás del nado
+                if (Math.random() < 0.2) {
+                    particles.push(new BubbleParticle(
+                        piggy.x - 20, 
+                        piggy.y + (Math.random() * 10 - 5), 
+                        -PHYSICS.forwardSpeed * 0.8, 
+                        -Math.random() * 0.5
+                    ));
+                }
+
+                // Administrar Obstáculos de Coral
+                if (corals.length === 0 || (canvas.width - corals[corals.length - 1].x) >= PHYSICS.coralDistance) {
+                    corals.push(new CoralObstacle(canvas.width));
+                }
+
+                for (let i = corals.length - 1; i >= 0; i--) {
+                    const coral = corals[i];
+                    coral.update();
+                    coral.draw();
+
+                    // Detectar colisión
+                    if (checkCollision(piggy, coral)) {
+                        triggerGameOver();
+                    }
+
+                    // Sumar punto al pasar de forma segura el pilar
+                    if (!coral.passed && coral.x + coral.width < piggy.x) {
+                        coral.passed = true;
+                        score++;
+                        liveScoreLabel.textContent = score;
+                        playSound('point');
+                    }
+
+                    // Eliminar si sale de pantalla
+                    if (coral.isOutOfScreen()) {
+                        corals.splice(i, 1);
+                    }
+                }
+
+                // Validar colisiones con los límites del juego (Suelo o Techo)
+                if (piggy.y - piggy.radius < 0) {
+                    piggy.y = piggy.radius;
+                    piggy.velocity = 0; // Choca sutilmente con el techo
+                }
+                
+                // Si toca el fondo del mar, pierde
+                if (piggy.y + piggy.radius >= canvas.height - 30) {
+                    triggerGameOver();
+                }
+
+                // Actualizar y dibrjar partículas
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.update();
+                    p.draw();
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+            } else {
+                // Estado de Pausa / Pantalla de inicio sutil flotación del puerco
+                piggy.y = 350 + Math.sin(Date.now() / 300) * 8;
+                piggy.angle = Math.sin(Date.now() / 400) * 0.05;
+            }
+
+            // Dibujar el Puerquito en pantalla siempre
+            piggy.draw();
+
+            // Dibujar suelo
+            drawOceanFloor();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Controladores de Entrada (Teclado, Ratón y Táctil) ---
+
+        function handleAction(e) {
+            if (e.cancelable) e.preventDefault();
+
+            if (gameState === 'PLAYING') {
+                piggy.jump();
+            } else if (gameState === 'START') {
+                startGame();
+            }
+        }
+
+        // Escucha de Teclado
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                handleAction(e);
+            }
+        });
+
+        // Escucha de Clicks en el Canvas
+        canvas.addEventListener('mousedown', (e) => {
+            handleAction(e);
+        });
+
+        // Soporte completo para pantallas móviles (Táctil)
+        canvas.addEventListener('touchstart', (e) => {
+            handleAction(e);
+        }, { passive: false });
+
+        // --- Configuración de transiciones de Pantallas ---
+
+        function startGame() {
+            // Cargar el nombre de usuario
+            const inputVal = usernameInput.value.trim();
+            currentPlayer = inputVal !== '' ? inputVal : 'BuzoAnónimo';
+            
+            gameState = 'PLAYING';
+            resetGame();
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            gameScoreContainer.classList.remove('hidden');
+        }
+
+        startButton.addEventListener('click', () => {
+            startGame();
+        });
+
+        restartButton.addEventListener('click', () => {
+            startGame();
+        });
+
+        homeButton.addEventListener('click', () => {
+            gameState = 'START';
+            gameOverScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            gameScoreContainer.classList.add('hidden');
+        } );
+
+        // Redimensionamiento adecuado para pantallas de móvil / Adaptativo
+        function resize() {
+            const containerWidth = canvas.parentElement.clientWidth;
+            const containerHeight = canvas.parentElement.clientHeight;
+            
+            // Forzar las proporciones lógicas de dibujo internas del juego (480x800)
+            canvas.style.width = containerWidth + 'px';
+            canvas.style.height = containerHeight + 'px';
+        }
+
+        window.addEventListener('resize', resize);
+
+        // Inicialización y arranque del ciclo en la carga del DOM
+        window.onload = function() {
+            resize();
+            loadHighScore();
+            initBackgroundBubbles();
+            requestAnimationFrame(gameLoop);
+        };
+
+    </script>
+</body>
+</html>
